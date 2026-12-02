@@ -125,5 +125,31 @@
         "cards": [
             "Editor/GUI/AddressableAssetSettingsInspector/resolve-symlinked-data-builder.cs"
         ]
+    },
+    {
+        "patchId": "expect-to-exist",
+        "severity": "ERROR",
+        "description": "LoadAssetAsync に expectToExist 引数を足し、false のときはアセットが見つからなくてもエラーログを出さない",
+        "cards": [
+            "Runtime/AddressablesImpl/expect-to-exist.fields.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.log-exception.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.should-suppress.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.load-by-location.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.chain-by-location.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.provide-by-location.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.with-chain-location.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.with-chain-location-call.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.with-chain-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.with-chain-key-call.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.load-by-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.chain-by-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.provide-by-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.invalid-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.on-completed.cs",
+            "Runtime/Addressables/expect-to-exist.load-by-location.cs",
+            "Runtime/Addressables/expect-to-exist.call-by-location.cs",
+            "Runtime/Addressables/expect-to-exist.load-by-key.cs",
+            "Runtime/Addressables/expect-to-exist.call-by-key.cs"
+        ]
     }
 ]
