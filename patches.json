@@ -100,5 +100,13 @@
         "cards": [
             "Runtime/ResourceManager/Util/DelayedActionManager/public-delayed-action-manager.cs"
         ]
+    },
+    {
+        "patchId": "local-hash-on-disable-catalog-update",
+        "severity": "WARN",
+        "description": "DisableCatalogUpdateOnStart でキャッシュが無いときもローカルハッシュを設定し、UpdateCatalogs したカタログを persistentDataPath にキャッシュできるようにする（1.21.x の上流は対応済みで skip）",
+        "cards": [
+            "Runtime/ResourceProviders/ContentCatalogProvider/local-hash-on-disable-catalog-update.cs"
+        ]
     }
 ]
