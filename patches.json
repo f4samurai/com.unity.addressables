@@ -117,5 +117,13 @@
             "Editor/Build/DataBuilders/BuildScriptBase/log-inner-exceptions.log-call.cs",
             "Editor/Build/DataBuilders/BuildScriptBase/log-inner-exceptions.collect.cs"
         ]
+    },
+    {
+        "patchId": "resolve-symlinked-data-builder",
+        "severity": "WARN",
+        "description": "Data Builder をシンボリックリンク越しに追加したとき、実体のパスから同名のアセットを探し直して登録できるようにする",
+        "cards": [
+            "Editor/GUI/AddressableAssetSettingsInspector/resolve-symlinked-data-builder.cs"
+        ]
     }
 ]
