@@ -161,5 +161,17 @@
             "Runtime/AddressablesImpl/release-scene-options-2x.auto-release.cs",
             "Runtime/Addressables/release-scene-options-2x.cs"
         ]
+    },
+    {
+        "patchId": "binary-catalog-locator-memory",
+        "severity": "WARN",
+        "description": "バイナリカタログのロケーターのメモリを減らす（同じ依存セットの依存リストを共有し、Addressables.ResetBinaryCatalogLocatorCache でキャッシュ上限を作り直せるようにする）。2.x 用で、1.21.x では skip される",
+        "cards": [
+            "Runtime/ResourceManager/Util/BinaryStorageBuffer/binary-catalog-locator-memory.cs",
+            "Runtime/ResourceLocators/ContentCatalogData/binary-catalog-locator-memory.shared-dependencies.cs",
+            "Runtime/ResourceLocators/ContentCatalogData/binary-catalog-locator-memory.reset-reader-cache.cs",
+            "Runtime/Addressables/binary-catalog-locator-memory.cs",
+            "Tests/Editor/ContentCatalogTests/binary-catalog-locator-memory.cs"
+        ]
     }
 ]
