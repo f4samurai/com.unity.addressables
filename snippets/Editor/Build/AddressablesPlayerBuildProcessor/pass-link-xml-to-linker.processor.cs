@@ -7,7 +7,7 @@ public\s+class\s+AddressablesPlayerBuildProcessor\s*:\s*BuildPlayerProcessor\b
 //
 // ▼ body（クラスの直後に空行を挟んで入る。Assets へのコピーは、AssetImportWorker の CleanTemporaryPlayerBuildData がストリップ前に消すことがあるので使わない）
 {{marker}}
-internal sealed class AddressablesLinkXmlLinkerProcessor : UnityEditor.UnityLinker.IUnityLinkerProcessor
+internal sealed class AddressablesLinkXmlLinkerProcessor : UnityEditor.Build.IUnityLinkerProcessor
 {
     public int callbackOrder => 0;
 
