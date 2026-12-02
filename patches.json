@@ -192,5 +192,14 @@
             "Tests/Editor/Build/AddressablesPlayerBuildProcessorTests/pass-link-xml-to-linker.name.cs",
             "Tests/Editor/Build/AddressablesPlayerBuildProcessorTests/pass-link-xml-to-linker.assert.cs"
         ]
+    },
+    {
+        "patchId": "spinner-style-rotate",
+        "severity": "WARN",
+        "description": "Build Report のローディングのスピナーを、廃止予定の VisualElement.transform ではなく style.rotate で回す（Unity 6000.2 以降の CS0618 を消す。1.21.x にはこのコードが無く skip される）",
+        "cards": [
+            "Editor/BuildReportVisualizer/ContentView/ContentView/spinner-style-rotate.reset.cs",
+            "Editor/BuildReportVisualizer/ContentView/ContentView/spinner-style-rotate.spin.cs"
+        ]
     }
 ]
