@@ -173,5 +173,13 @@
             "Runtime/Addressables/binary-catalog-locator-memory.cs",
             "Tests/Editor/ContentCatalogTests/binary-catalog-locator-memory.cs"
         ]
+    },
+    {
+        "patchId": "json-catalog-test-compile",
+        "severity": "WARN",
+        "description": "ENABLE_JSON_CATALOG を定義したときに ContentUpdateTests がコンパイルエラーになるのを直す（1.21.x では skip される）",
+        "cards": [
+            "Tests/Editor/ContentUpdateTests/json-catalog-test-compile.cs"
+        ]
     }
 ]
