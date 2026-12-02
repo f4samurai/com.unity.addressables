@@ -3,7 +3,7 @@
 //
 // ▼ anchor（オフライン時に「キャッシュがあればキャッシュを読む」if ブロック全体。直後に else が無いときだけ一致する）
 // 上流: if (!string.IsNullOrEmpty(m_LocalHashValue) && !m_Retried && !string.IsNullOrEmpty(Application.persistentDataPath)) { ... }
-// 1.21.x の上流はすでに else でローカルハッシュを設定しているので一致せず、WARN で skip される
+// 1.21.x の上流はすでに else でローカルハッシュを設定している（patches.json の versions で 2.x だけに当てる）
 if\s*\(\s*!string\.IsNullOrEmpty\(\s*m_LocalHashValue\s*\)\s*&&\s*!m_Retried\s*&&\s*!string\.IsNullOrEmpty\(\s*Application\.persistentDataPath\s*\)\s*\)[^\n]*\n\s*\{[^{}]*\}(?!\s*else\b)
 // Before: if (...) { idToLoad = ...; }
 // After:  if (...) { idToLoad = ...; }

@@ -47,6 +47,7 @@
     {
         "patchId": "release-scene-options",
         "severity": "ERROR",
+        "versions": "<2.0.0",
         "description": "UnloadSceneOptions 付き Release の追加（上流内部実装依存）",
         "cards": [
             "Runtime/AddressablesImpl/release-scene-options.release.cs",
@@ -103,8 +104,9 @@
     },
     {
         "patchId": "local-hash-on-disable-catalog-update",
-        "severity": "WARN",
-        "description": "DisableCatalogUpdateOnStart でキャッシュが無いときもローカルハッシュを設定し、UpdateCatalogs したカタログを persistentDataPath にキャッシュできるようにする（1.21.x の上流は対応済みで skip）",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "DisableCatalogUpdateOnStart でキャッシュが無いときもローカルハッシュを設定し、UpdateCatalogs したカタログを persistentDataPath にキャッシュできるようにする",
         "cards": [
             "Runtime/ResourceProviders/ContentCatalogProvider/local-hash-on-disable-catalog-update.cs"
         ]
@@ -154,8 +156,9 @@
     },
     {
         "patchId": "release-scene-options-2x",
-        "severity": "WARN",
-        "description": "UnloadSceneOptions 付き Release の追加（2.x 用。1.21.x は release-scene-options が当たり、こちらは skip される）",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "UnloadSceneOptions 付き Release の追加",
         "cards": [
             "Runtime/AddressablesImpl/release-scene-options-2x.release.cs",
             "Runtime/AddressablesImpl/release-scene-options-2x.auto-release.cs",
@@ -164,8 +167,9 @@
     },
     {
         "patchId": "binary-catalog-locator-memory",
-        "severity": "WARN",
-        "description": "バイナリカタログのロケーターのメモリを減らす（同じ依存セットの依存リストを共有し、Addressables.ResetBinaryCatalogLocatorCache でキャッシュ上限を作り直せるようにする）。2.x 用で、1.21.x では skip される",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "バイナリカタログのロケーターのメモリを減らす（同じ依存セットの依存リストを共有し、Addressables.ResetBinaryCatalogLocatorCache でキャッシュ上限を作り直せるようにする）",
         "cards": [
             "Runtime/ResourceManager/Util/BinaryStorageBuffer/binary-catalog-locator-memory.cs",
             "Runtime/ResourceLocators/ContentCatalogData/binary-catalog-locator-memory.shared-dependencies.cs",
@@ -176,15 +180,16 @@
     },
     {
         "patchId": "json-catalog-test-compile",
-        "severity": "WARN",
-        "description": "ENABLE_JSON_CATALOG を定義したときに ContentUpdateTests がコンパイルエラーになるのを直す（1.21.x では skip される）",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "ENABLE_JSON_CATALOG を定義したときに ContentUpdateTests がコンパイルエラーになるのを直す",
         "cards": [
             "Tests/Editor/ContentUpdateTests/json-catalog-test-compile.cs"
         ]
     },
     {
         "patchId": "pass-link-xml-to-linker",
-        "severity": "WARN",
+        "severity": "ERROR",
         "description": "コンテンツの link.xml を Assets/Addressables_Temp にコピーせず、IUnityLinkerProcessor でストリップに直接渡す（コピーが AssetImportWorker の後片付けで消え、ビルドが落ちる・ストリップされる問題を避ける）",
         "cards": [
             "Editor/Build/AddressablesPlayerBuildProcessor/pass-link-xml-to-linker.no-copy.cs",
@@ -195,8 +200,9 @@
     },
     {
         "patchId": "spinner-style-rotate",
-        "severity": "WARN",
-        "description": "Build Report のローディングのスピナーを、廃止予定の VisualElement.transform ではなく style.rotate で回す（Unity 6000.2 以降の CS0618 を消す。1.21.x にはこのコードが無く skip される）",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "Build Report のローディングのスピナーを、廃止予定の VisualElement.transform ではなく style.rotate で回す（Unity 6000.2 以降の CS0618 を消す）",
         "cards": [
             "Editor/BuildReportVisualizer/ContentView/ContentView/spinner-style-rotate.reset.cs",
             "Editor/BuildReportVisualizer/ContentView/ContentView/spinner-style-rotate.spin.cs"

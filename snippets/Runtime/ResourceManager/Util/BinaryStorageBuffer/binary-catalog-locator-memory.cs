@@ -1,7 +1,7 @@
 // op: insert-after
 // requires: ResetCache
 //
-// ▼ anchor（Reader のフィールド宣言を探す。ResetCache が無い 1.21.x ではこのパッチごと skip される）
+// ▼ anchor（Reader のフィールド宣言を探す）
 // 上流: StringBuilder stringBuilder;
 StringBuilder\s+stringBuilder\s*;
 //
