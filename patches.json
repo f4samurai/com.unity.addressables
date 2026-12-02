@@ -151,5 +151,15 @@
             "Runtime/Addressables/expect-to-exist.load-by-key.cs",
             "Runtime/Addressables/expect-to-exist.call-by-key.cs"
         ]
+    },
+    {
+        "patchId": "release-scene-options-2x",
+        "severity": "WARN",
+        "description": "UnloadSceneOptions 付き Release の追加（2.x 用。1.21.x は release-scene-options が当たり、こちらは skip される）",
+        "cards": [
+            "Runtime/AddressablesImpl/release-scene-options-2x.release.cs",
+            "Runtime/AddressablesImpl/release-scene-options-2x.auto-release.cs",
+            "Runtime/Addressables/release-scene-options-2x.cs"
+        ]
     }
 ]
