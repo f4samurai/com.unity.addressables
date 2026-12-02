@@ -181,5 +181,16 @@
         "cards": [
             "Tests/Editor/ContentUpdateTests/json-catalog-test-compile.cs"
         ]
+    },
+    {
+        "patchId": "pass-link-xml-to-linker",
+        "severity": "WARN",
+        "description": "コンテンツの link.xml を Assets/Addressables_Temp にコピーせず、IUnityLinkerProcessor でストリップに直接渡す（コピーが AssetImportWorker の後片付けで消え、ビルドが落ちる・ストリップされる問題を避ける）",
+        "cards": [
+            "Editor/Build/AddressablesPlayerBuildProcessor/pass-link-xml-to-linker.no-copy.cs",
+            "Editor/Build/AddressablesPlayerBuildProcessor/pass-link-xml-to-linker.processor.cs",
+            "Tests/Editor/Build/AddressablesPlayerBuildProcessorTests/pass-link-xml-to-linker.name.cs",
+            "Tests/Editor/Build/AddressablesPlayerBuildProcessorTests/pass-link-xml-to-linker.assert.cs"
+        ]
     }
 ]
