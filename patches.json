@@ -108,5 +108,14 @@
         "cards": [
             "Runtime/ResourceProviders/ContentCatalogProvider/local-hash-on-disable-catalog-update.cs"
         ]
+    },
+    {
+        "patchId": "log-inner-exceptions",
+        "severity": "WARN",
+        "description": "Data Builder のビルドで例外が出たとき、InnerException（AggregateException の中身を含む）を辿ってログに出す",
+        "cards": [
+            "Editor/Build/DataBuilders/BuildScriptBase/log-inner-exceptions.log-call.cs",
+            "Editor/Build/DataBuilders/BuildScriptBase/log-inner-exceptions.collect.cs"
+        ]
     }
 ]
