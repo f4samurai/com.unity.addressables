@@ -6,7 +6,8 @@
 終了コード: 0=成功 / 1=ERROR パッチが失敗（何も書かない） / 2=target が com.unity.addressables ではない・patches.json の不備
 
 1回の実行の流れ:
-  1. main: target/package.json の name を確認 → load_patches()＝patches.json（--include で絞り込み）を順に処理
+  1. main: target/package.json の name と version を確認 → load_patches()＝patches.json（--include で絞り込み）を順に処理。
+     versions の条件に version が合わないパッチは SKIPPED（何もしない・失敗にしない）
   2. apply_patch: パッチ内の編集（カード snippets/<上流のファイルパス>/*.cs）をファイルごとにまとめる
   3. apply_file: `// f4-patch:<id>` が必要数あれば何もしない(ALREADY)。一部だけなら失敗。無ければ編集を順に適用
   4. 各編集 op（replace / insert-after / insert-in-block）はテキストからアンカーをちょうど1件探し、書き換える
@@ -25,6 +26,7 @@ PATCHES_JSON = os.path.join(HERE, "patches.json")
 ERROR, WARN = "ERROR", "WARN"
 BOM = b"\xef\xbb\xbf"
 PACKAGE = "com.unity.addressables"
+VERSION_COND = re.compile(r"(>=|<=|==|>|<)(\d+(?:\.\d+)*)$")
 
 
 class PatchError(Exception):
@@ -47,8 +49,29 @@ def load_patches():
         if pid in seen or missing or p["severity"] not in (ERROR, WARN):
             raise PatchError("パッチIDが重複: {0}".format(pid) if pid in seen else
                              "パッチ定義に {0} がありません: {1}".format(missing[0] if missing else "severity(ERROR/WARN)", pid))
+        vs = p.get("versions")
+        if vs is not None and not (isinstance(vs, str) and vs.split() and all(VERSION_COND.match(c) for c in vs.split())):
+            raise PatchError("versions の書き方が不正（例: \">=2.0.0\" / \">=1.21 <2\"）: {0}".format(pid))
         seen.add(pid)
     return patches
+
+
+def parse_version(s):
+    """package.json の version（"2.10.0" / "1.21.21-preview.1"）の数字部分をタプルにする。読めなければ None。"""
+    m = re.match(r"\d+(?:\.\d+)*", s if isinstance(s, str) else "")
+    return tuple(int(x) for x in m.group().split(".")) if m else None
+
+
+def version_matches(versions, version):
+    """versions（空白区切りの条件。すべて満たすと True）に version（タプル）が合うか。桁数の違いは 0 で埋めて比べる。"""
+    for c in versions.split():
+        op, v = VERSION_COND.match(c).groups()
+        want = tuple(int(x) for x in v.split("."))
+        n = max(len(want), len(version))
+        a, b = version + (0,) * (n - len(version)), want + (0,) * (n - len(want))
+        if not {">=": a >= b, "<=": a <= b, "==": a == b, ">": a > b, "<": a < b}[op]:
+            return False
+    return True
 
 
 # --- テキスト部品（括弧は TOKEN でコメント・文字列を飛ばして数える） ---
@@ -335,12 +358,13 @@ HELP_EPILOG = """\
 結果の見方:
   APPLIED  今回適用した
   ALREADY  適用済み（マーカーあり）
+  SKIPPED  対象外の版（patches.json の versions に package.json の version が合わない。失敗ではない）
   FAILED   失敗（理由を表示）
 
 終了コード:
   0  成功
   1  ERROR のパッチが失敗（何も書き込まない）
-  2  --target・patches.json・--include の指定が不正
+  2  --target・patches.json・--include の指定が不正、または versions を使うのに package.json の version が読めない
 
 例:
   python3 apply_patches.py --target /path/to/com.unity.addressables
@@ -363,15 +387,16 @@ def main(argv=None):
     ap.add_argument("--include", default="", metavar="IDS",
                     help="指定したパッチだけ適用する。patches.json の patchId をカンマ区切りで指定。省略すると全パッチ")
     ap.add_argument("--dry-run", action="store_true",
-                    help="ファイルを書き込まず、各パッチの結果（APPLIED / ALREADY / FAILED）だけ表示する")
+                    help="ファイルを書き込まず、各パッチの結果（APPLIED / ALREADY / SKIPPED / FAILED）だけ表示する")
     args = ap.parse_args(argv)
     root = os.path.abspath(args.target)
 
     try:
         with open(os.path.join(root, "package.json"), "rb") as f:
-            name = json.loads(f.read().decode("utf-8-sig")).get("name")
-    except (OSError, ValueError):
-        name = None
+            pkg = json.loads(f.read().decode("utf-8-sig"))
+        name, version = pkg.get("name"), parse_version(pkg.get("version"))
+    except (OSError, ValueError, AttributeError):
+        name, version = None, None
 
     if name != PACKAGE:
         print("ERROR: {0} ではない: {1}".format(PACKAGE, root), file=sys.stderr)
@@ -387,9 +412,16 @@ def main(argv=None):
     if set(ids) - seen:
         print("ERROR: 不明なパッチID: " + args.include, file=sys.stderr)
         return 2
+    selected = [p for p in patches if not ids or p["patchId"] in ids]
+    if version is None and any(p.get("versions") for p in selected):
+        print("ERROR: package.json の version が読めないため versions を判定できない: " + root, file=sys.stderr)
+        return 2
     files, failed_error = {}, False
-    for p in [p for p in patches if not ids or p["patchId"] in ids]:
+    for p in selected:
         pid = p["patchId"]
+        if p.get("versions") and not version_matches(p["versions"], version):
+            print("{0:<28} {1:<8} 対象外の版 {2}（{3}）".format(pid, "SKIPPED", ".".join(map(str, version)), p["versions"]))
+            continue
         try:
             status, reason = ("APPLIED" if apply_patch(root, files, pid, p) else "ALREADY"), ""
         except Exception as err:  # 想定外の例外も FAILED にして他のパッチは続ける

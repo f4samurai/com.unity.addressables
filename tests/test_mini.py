@@ -155,6 +155,59 @@ class MainTest(unittest.TestCase):
         rc, out = self.run_main([bad])
         self.assertEqual(rc, 2)
 
+    def set_version(self, version):
+        with open(os.path.join(self.root, "package.json"), "w") as f:
+            json.dump({"name": ap.PACKAGE, "version": version}, f)
+
+    def test_versions_out_of_range_is_skipped_not_failed(self):
+        # 範囲外の ERROR パッチは当たらないアンカーでも失敗にせず、ほかのパッチは書き込まれる
+        self.set_version("2.10.0")
+        old = P("old", [edit("replace", r"class\s+Nope", "{{marker}}")])
+        old["versions"] = "<2.0.0"
+        new = P("new", [PARTIAL])
+        new["versions"] = ">=2.0.0"
+        rc, out = self.run_main([old, new])
+        self.assertEqual(rc, 0)
+        self.assertIn("SKIPPED", out)
+        self.assertIn("// f4-patch:new", self.read())
+
+    def test_versions_in_range_error_still_fails(self):
+        self.set_version("2.10.0")
+        bad = P("bad", [edit("replace", r"class\s+Nope", "{{marker}}")])
+        bad["versions"] = ">=2.0.0"
+        rc, out = self.run_main([bad, P("ok", [PARTIAL])])
+        self.assertEqual(rc, 1)
+        self.assertEqual(self.read(), SRC)
+
+    def test_bad_versions_is_rejected(self):
+        self.set_version("2.10.0")
+        for versions in ("2.0.0", ">=x", "", "=>2", [">=2"]):
+            with self.subTest(versions=versions):
+                bad = P("x", [PARTIAL])
+                bad["versions"] = versions
+                self.assertEqual(self.run_main([bad])[0], 2)
+                self.assertEqual(self.read(), SRC)
+
+    def test_versions_without_package_version_is_rejected(self):
+        p = P("x", [PARTIAL])
+        p["versions"] = ">=2.0.0"
+        self.assertEqual(self.run_main([p])[0], 2)
+        self.assertEqual(self.read(), SRC)
+
+
+class VersionTest(unittest.TestCase):
+    def test_version_matches(self):
+        cases = [
+            (">=2.0.0", "2.10.0", True), (">=2.0.0", "1.21.21", False),
+            ("<2.0.0", "1.21.21", True), ("<2", "2.0.0", False),
+            (">=1.21 <2", "1.21.21", True), (">=1.21 <2", "2.10.0", False),
+            ("==2.10", "2.10.0", True), (">2.9.1", "2.10.0", True),
+            ("<=1.21.21", "1.21.21-preview.1", True),
+        ]
+        for versions, version, expected in cases:
+            with self.subTest(versions=versions, version=version):
+                self.assertEqual(ap.version_matches(versions, ap.parse_version(version)), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
