@@ -92,5 +92,13 @@
         "cards": [
             "Editor/Settings/AddressableAssetGroup/sort-entries-by-guid.cs"
         ]
+    },
+    {
+        "patchId": "public-delayed-action-manager",
+        "severity": "ERROR",
+        "description": "DelayedActionManager を public にする（プロジェクト側の Hybrid PlayMode 用 Provider から使う）",
+        "cards": [
+            "Runtime/ResourceManager/Util/DelayedActionManager/public-delayed-action-manager.cs"
+        ]
     }
 ]
