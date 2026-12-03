@@ -47,6 +47,7 @@
     {
         "patchId": "release-scene-options",
         "severity": "ERROR",
+        "versions": "<2.0.0",
         "description": "UnloadSceneOptions 付き Release の追加（上流内部実装依存）",
         "cards": [
             "Runtime/AddressablesImpl/release-scene-options.release.cs",
@@ -91,6 +92,120 @@
         "description": "シリアライズ時にエントリを guid 順に並べる",
         "cards": [
             "Editor/Settings/AddressableAssetGroup/sort-entries-by-guid.cs"
+        ]
+    },
+    {
+        "patchId": "public-delayed-action-manager",
+        "severity": "ERROR",
+        "description": "DelayedActionManager を public にする（プロジェクト側の Hybrid PlayMode 用 Provider から使う）",
+        "cards": [
+            "Runtime/ResourceManager/Util/DelayedActionManager/public-delayed-action-manager.cs"
+        ]
+    },
+    {
+        "patchId": "local-hash-on-disable-catalog-update",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "DisableCatalogUpdateOnStart でキャッシュが無いときもローカルハッシュを設定し、UpdateCatalogs したカタログを persistentDataPath にキャッシュできるようにする",
+        "cards": [
+            "Runtime/ResourceProviders/ContentCatalogProvider/local-hash-on-disable-catalog-update.cs"
+        ]
+    },
+    {
+        "patchId": "log-inner-exceptions",
+        "severity": "WARN",
+        "description": "Data Builder のビルドで例外が出たとき、InnerException（AggregateException の中身を含む）を辿ってログに出す",
+        "cards": [
+            "Editor/Build/DataBuilders/BuildScriptBase/log-inner-exceptions.log-call.cs",
+            "Editor/Build/DataBuilders/BuildScriptBase/log-inner-exceptions.collect.cs"
+        ]
+    },
+    {
+        "patchId": "resolve-symlinked-data-builder",
+        "severity": "WARN",
+        "description": "Data Builder をシンボリックリンク越しに追加したとき、実体のパスから同名のアセットを探し直して登録できるようにする",
+        "cards": [
+            "Editor/GUI/AddressableAssetSettingsInspector/resolve-symlinked-data-builder.cs"
+        ]
+    },
+    {
+        "patchId": "expect-to-exist",
+        "severity": "ERROR",
+        "description": "LoadAssetAsync に expectToExist 引数を足し、false のときはアセットが見つからなくてもエラーログを出さない",
+        "cards": [
+            "Runtime/AddressablesImpl/expect-to-exist.fields.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.log-exception.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.should-suppress.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.load-by-location.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.chain-by-location.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.provide-by-location.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.with-chain-location.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.with-chain-location-call.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.with-chain-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.with-chain-key-call.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.load-by-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.chain-by-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.provide-by-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.invalid-key.cs",
+            "Runtime/AddressablesImpl/expect-to-exist.on-completed.cs",
+            "Runtime/Addressables/expect-to-exist.load-by-location.cs",
+            "Runtime/Addressables/expect-to-exist.call-by-location.cs",
+            "Runtime/Addressables/expect-to-exist.load-by-key.cs",
+            "Runtime/Addressables/expect-to-exist.call-by-key.cs"
+        ]
+    },
+    {
+        "patchId": "release-scene-options-2x",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "UnloadSceneOptions 付き Release の追加",
+        "cards": [
+            "Runtime/AddressablesImpl/release-scene-options-2x.release.cs",
+            "Runtime/AddressablesImpl/release-scene-options-2x.auto-release.cs",
+            "Runtime/Addressables/release-scene-options-2x.cs"
+        ]
+    },
+    {
+        "patchId": "binary-catalog-locator-memory",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "バイナリカタログのロケーターのメモリを減らす（同じ依存セットの依存リストを共有し、Addressables.ResetBinaryCatalogLocatorCache でキャッシュ上限を作り直せるようにする）",
+        "cards": [
+            "Runtime/ResourceManager/Util/BinaryStorageBuffer/binary-catalog-locator-memory.cs",
+            "Runtime/ResourceLocators/ContentCatalogData/binary-catalog-locator-memory.shared-dependencies.cs",
+            "Runtime/ResourceLocators/ContentCatalogData/binary-catalog-locator-memory.reset-reader-cache.cs",
+            "Runtime/Addressables/binary-catalog-locator-memory.cs",
+            "Tests/Editor/ContentCatalogTests/binary-catalog-locator-memory.cs"
+        ]
+    },
+    {
+        "patchId": "json-catalog-test-compile",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "ENABLE_JSON_CATALOG を定義したときに ContentUpdateTests がコンパイルエラーになるのを直す",
+        "cards": [
+            "Tests/Editor/ContentUpdateTests/json-catalog-test-compile.cs"
+        ]
+    },
+    {
+        "patchId": "pass-link-xml-to-linker",
+        "severity": "ERROR",
+        "description": "コンテンツの link.xml を Assets/Addressables_Temp にコピーせず、IUnityLinkerProcessor でストリップに直接渡す（コピーが AssetImportWorker の後片付けで消え、ビルドが落ちる・ストリップされる問題を避ける）",
+        "cards": [
+            "Editor/Build/AddressablesPlayerBuildProcessor/pass-link-xml-to-linker.no-copy.cs",
+            "Editor/Build/AddressablesPlayerBuildProcessor/pass-link-xml-to-linker.processor.cs",
+            "Tests/Editor/Build/AddressablesPlayerBuildProcessorTests/pass-link-xml-to-linker.name.cs",
+            "Tests/Editor/Build/AddressablesPlayerBuildProcessorTests/pass-link-xml-to-linker.assert.cs"
+        ]
+    },
+    {
+        "patchId": "spinner-style-rotate",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "Build Report のローディングのスピナーを、廃止予定の VisualElement.transform ではなく style.rotate で回す（Unity 6000.2 以降の CS0618 を消す）",
+        "cards": [
+            "Editor/BuildReportVisualizer/ContentView/ContentView/spinner-style-rotate.reset.cs",
+            "Editor/BuildReportVisualizer/ContentView/ContentView/spinner-style-rotate.spin.cs"
         ]
     }
 ]

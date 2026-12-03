@@ -20,18 +20,18 @@ python3 apply_patches.py --target <パス> [--include ID[,ID...]] [--dry-run]
 
 - `--target PATH`: 適用先の com.unity.addressables のフォルダ（package.json がある場所）。必須
 - `--include IDS`: 指定したパッチだけ適用する。patches.json の patchId をカンマ区切りで。省略すると全パッチ
-- `--dry-run`: ファイルを書き込まず、各パッチの結果（APPLIED / ALREADY / FAILED）だけ表示する
+- `--dry-run`: ファイルを書き込まず、各パッチの結果（APPLIED / ALREADY / SKIPPED / FAILED）だけ表示する
 - 詳しくは `python3 apply_patches.py --help`（結果の見方・終了コード・例）
 
 | 終了コード | 意味 |
 |---|---|
-| 0 | 成功（ERROR パッチの失敗なし。WARN の失敗は skip して続行） |
+| 0 | 成功（ERROR パッチの失敗なし。WARN の失敗は skip して続行。対象外の版のパッチは SKIPPED） |
 | 1 | ERROR パッチが失敗（何も書き込まない） |
-| 2 | `--target` が com.unity.addressables ではない / `--include` に不明なパッチID / patches.json の不備（読めない・ID重複・キー欠落など） |
+| 2 | `--target` が com.unity.addressables ではない / `--include` に不明なパッチID / patches.json の不備（読めない・ID重複・キー欠落・versions の書き方など） / versions を使うのに package.json の version が読めない |
 
 ## ③ 1回の実行の流れ
 
-1. `target/package.json` の name を確認し、`patches.json`（`--include` で絞り込み）を順に処理する
+1. `target/package.json` の name と version を確認し、`patches.json`（`--include` で絞り込み）を順に処理する。`versions` の条件に version が合わないパッチは SKIPPED（何もしない。失敗にもしない）
 2. パッチ内の編集（カード）を対象ファイルごとにまとめる
 3. `// f4-patch:<id>` のマーカーが必要数あれば何もしない（ALREADY）。一部だけなら失敗
 4. 無ければ編集を順に適用する。テキストからアンカーをちょうど1件探して書き換える
@@ -68,8 +68,17 @@ snippets/Runtime/AssemblyInfo/internals-visible-to.cs                       → 
 1. 対象の上流コードを見て、op（下記3種類）と一意に見つかるアンカー（正規表現）を決める
 2. カードを `snippets/<上流のファイルパス(.cs除く)>/<パッチID>.cs` に書く（置き場所が対象ファイルを決める。`// file:` は書かない）
 3. `patches.json` の配列の末尾に `{"patchId": "ID", "severity": "ERROR" か "WARN", "description": "説明", "cards": ["カードのパス", ...]}` を追加し（ID の重複・キー欠落・JSON の文法エラーは読み込み時にエラー、終了コード 2。最後の要素の後ろにカンマを付けない）、⑥で検証する
+4. 上流の特定の版にしか無いコードを対象にするパッチは `"versions"` を足す（下記）
 
 本文には `{{marker}}`（`// f4-patch:<id>` に置換）を必ず入れる。冪等判定に使う。
+
+**versions**（省略可）: 当てる上流の版を `package.json` の version で絞る。空白区切りの条件（`>=` `>` `<=` `<` `==`）をすべて満たす版にだけ当て、範囲外は SKIPPED にする。
+省略するとどの版にも当てる。版によって当たらないパッチを WARN にして skip させると、当たるべき版で当たらなかったときも気づけないので、版で分かれるものは `versions` で分けて ERROR にする。
+
+```json
+{"patchId": "release-scene-options", "severity": "ERROR", "versions": "<2.0.0", ...}
+{"patchId": "release-scene-options-2x", "severity": "ERROR", "versions": ">=2.0.0", ...}
+```
 
 **replace**: アンカーの範囲を本文で置き換える（`{{グループ名}}` で一致部分を再利用）
 
