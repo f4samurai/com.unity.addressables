@@ -114,7 +114,8 @@ public class AddressablesPlayerBuildProcessorTests
     }
 
     [Test]
-    public void PrepareAddressableBuildForPlayerBuild_LinkXML_CopiedCorrectly()
+    // f4-patch:pass-link-xml-to-linker
+    public void PrepareAddressableBuildForPlayerBuild_LinkXML_NotCopiedToProject()
     {
         string buildPath = Addressables.BuildPath + "/AddressablesLink/link.xml";
         Directory.CreateDirectory(Addressables.BuildPath + "/AddressablesLink");
@@ -132,7 +133,8 @@ public class AddressablesPlayerBuildProcessorTests
         try
         {
             AddressablesPlayerBuildProcessor.PrepareForPlayerbuild(m_Settings, null, false);
-            Assert.IsTrue(File.Exists(projectPath), "Link.xml file not found at project path when preparing for build");
+            // f4-patch:pass-link-xml-to-linker
+            Assert.IsFalse(File.Exists(projectPath), "Link.xml file should not be copied to the project path when preparing for build");
         }
         // clean up
         finally

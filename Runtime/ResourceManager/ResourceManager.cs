@@ -13,7 +13,8 @@ namespace UnityEngine.ResourceManagement
     /// <summary>
     /// Entry point for ResourceManager API
     /// </summary>
-    public class ResourceManager : IDisposable
+    // f4-patch:partial-resource-manager
+    public partial class ResourceManager : IDisposable
     {
         /// <summary>
         /// Options for event types that will be sent by the ResourceManager
@@ -105,6 +106,9 @@ namespace UnityEngine.ResourceManagement
         /// </remarks>
         /// <seealso href="xref:addressables-api-transform-internal-id#webrequest-override">Transforming resource URLs</seealso>
         public Action<UnityWebRequest> WebRequestOverride { get; set; }
+
+        // f4-patch:web-request-complete
+        public Action<UnityWebRequest> OnWebRequestComplete { get; set; }
 
         internal bool CallbackHooksEnabled = true; // tests might need to disable the callback hooks to manually pump updating
 

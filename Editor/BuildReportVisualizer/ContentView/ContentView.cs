@@ -426,7 +426,8 @@ namespace UnityEditor.AddressableAssets.BuildReportVisualizer
                 // Reset rotation for the spinner
                 var spinner = m_LoadingContainer.Q<VisualElement>("LoadingSpinner");
                 if (spinner != null)
-                    spinner.transform.rotation = Quaternion.identity;
+                    // f4-patch:spinner-style-rotate
+                    spinner.style.rotate = new Rotate(new Angle(0f, AngleUnit.Degree));
             }
         }
 
@@ -625,8 +626,9 @@ namespace UnityEditor.AddressableAssets.BuildReportVisualizer
                 {
                     if (m_LoadingContainer != null && m_LoadingContainer.parent != null)
                     {
-                        var currentRotation = spinner.transform.rotation.eulerAngles.z;
-                        spinner.transform.rotation = Quaternion.Euler(0, 0, currentRotation + 10);
+                        // f4-patch:spinner-style-rotate
+                        var currentRotation = spinner.style.rotate.value.angle.ToDegrees();
+                        spinner.style.rotate = new Rotate(new Angle(currentRotation + 10, AngleUnit.Degree));
                     }
                 }).Every(50);
             }

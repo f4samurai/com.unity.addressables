@@ -400,6 +400,11 @@ namespace UnityEngine.AddressableAssets.ResourceProviders
                             else
                                 idToLoad = GetTransformedInternalId(location.Dependencies[(int)DependencyHashIndex.Cache]).Replace(".hash", kCatalogExt);
                         }
+                        // f4-patch:local-hash-on-disable-catalog-update
+                        else
+                        {
+                            m_LocalHashValue = Hash128.Compute(idToLoad).ToString();
+                        }
 #endif
                     }
                     else //online

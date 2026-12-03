@@ -10,3 +10,5 @@ using System.Runtime.CompilerServices;
 #if UNITY_EDITOR
 [assembly: InternalsVisibleTo("Unity.Addressables.Editor")]
 #endif
+// f4-patch:internals-visible-to
+[assembly: InternalsVisibleTo("F4samurai.Addressables")]

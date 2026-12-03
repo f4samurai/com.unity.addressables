@@ -8,3 +8,5 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("PerformanceTests.Editor")]
 [assembly: InternalsVisibleTo("Unity.Localization.Editor")]
 [assembly: InternalsVisibleTo("Unity.Addressables.Android.Editor")]
+// f4-patch:internals-visible-to
+[assembly: InternalsVisibleTo("F4samurai.Addressables.Editor")]

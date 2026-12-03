@@ -558,7 +558,8 @@ namespace UnityEngine.AddressableAssets
     /// <summary>
     /// Entry point for Addressable API, this provides a simpler interface than using ResourceManager directly as it assumes string address type.
     /// </summary>
-    public static class Addressables
+    // f4-patch:partial-addressables
+    public static partial class Addressables
     {
         internal static bool reinitializeAddressables = true;
         internal static AddressablesImpl m_AddressablesInstance = new AddressablesImpl(new DefaultAllocationStrategy());
@@ -672,6 +673,13 @@ namespace UnityEngine.AddressableAssets
         {
             get { return m_Addressables.WebRequestOverride; }
             set { m_Addressables.WebRequestOverride = value; }
+        }
+
+        // f4-patch:web-request-complete
+        public static Action<UnityWebRequest> OnWebRequestComplete
+        {
+            get { return m_Addressables.OnWebRequestComplete; }
+            set { m_Addressables.OnWebRequestComplete = value; }
         }
 
         /// <summary>
@@ -811,6 +819,24 @@ namespace UnityEngine.AddressableAssets
         public static IEnumerable<IResourceLocator> ResourceLocators
         {
             get { return m_Addressables.ResourceLocators; }
+        }
+
+        // f4-patch:binary-catalog-locator-memory
+        /// <summary>
+        /// Recreates the deserialization cache of a binary catalog locator with a new size limit. Cached objects are discarded.
+        /// The cache grows with the number of keys on every load request, so use this to shrink the cache of a rarely used catalog.
+        /// The cache only reuses deserialized objects, so shrinking it does not change lookup results.
+        /// </summary>
+        /// <param name="locator">The locator to reset. Does nothing if it is not created from a binary catalog.</param>
+        /// <param name="maxCachedObjects">The maximum number of cached objects. 0 disables the cache.</param>
+        public static void ResetBinaryCatalogLocatorCache(IResourceLocator locator, int maxCachedObjects)
+        {
+        #if !ENABLE_JSON_CATALOG
+            if (locator is ContentCatalogData.ResourceLocator binaryCatalogLocator)
+            {
+                binaryCatalogLocator.ResetReaderCache(maxCachedObjects, 0);
+            }
+        #endif
         }
 
         [Conditional(k_AddressablesLogConditional)]
@@ -1105,9 +1131,12 @@ namespace UnityEngine.AddressableAssets
         /// operation handle is stored and can be released via <see cref="Addressables.Release(AsyncOperationHandle)"/>.</para>
         /// <code source="../Tests/Editor/DocExampleCode/ScriptReference/UsingLoadAssetAsync.cs" region="SAMPLE_KEY"/>
         /// </example>
-        public static AsyncOperationHandle<TObject> LoadAssetAsync<TObject>(IResourceLocation location)
+        /// <param name="expectToExist">If false, no error is logged when the asset cannot be loaded.</param>
+        // f4-patch:expect-to-exist
+        public static AsyncOperationHandle<TObject> LoadAssetAsync<TObject>(IResourceLocation location, bool expectToExist = true)
         {
-            return m_Addressables.LoadAssetAsync<TObject>(location);
+            // f4-patch:expect-to-exist
+            return m_Addressables.LoadAssetAsync<TObject>(location, expectToExist);
         }
 
         /// <summary>
@@ -1124,9 +1153,12 @@ namespace UnityEngine.AddressableAssets
         /// <typeparam name="TObject">The type of the asset.</typeparam>
         /// <param name="key">The key of the location of the asset.</param>
         /// <returns>AsyncOperationHandle that is used to check when the operation has completed. The result of the operation is the loaded asset of the type `TObject`.</returns>
-        public static AsyncOperationHandle<TObject> LoadAssetAsync<TObject>(object key)
+        /// <param name="expectToExist">If false, no error is logged when the asset cannot be found or loaded.</param>
+        // f4-patch:expect-to-exist
+        public static AsyncOperationHandle<TObject> LoadAssetAsync<TObject>(object key, bool expectToExist = true)
         {
-            return m_Addressables.LoadAssetAsync<TObject>(key);
+            // f4-patch:expect-to-exist
+            return m_Addressables.LoadAssetAsync<TObject>(key, expectToExist);
         }
 
         /// <summary>
@@ -1489,6 +1521,12 @@ namespace UnityEngine.AddressableAssets
         public static void Release<TObject>(AsyncOperationHandle<TObject> handle)
         {
             handle.Release();
+        }
+
+        // f4-patch:release-scene-options-2x
+        public static void Release(AsyncOperationHandle<SceneInstance> handle, UnloadSceneOptions options)
+        {
+            m_Addressables.Release(handle, options);
         }
 
         /// <summary>
