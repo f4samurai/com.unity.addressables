@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""F4 パッチツール: 上流 com.unity.addressables の C# にアンカー検索＋置換で独自修正を当てる（1ファイル）。
+"""F4 パッチツール: 上流 com.unity.addressables の C#（と asmdef などの JSON）にアンカー検索＋置換で独自修正を当てる（1ファイル）。
 
 使い方: python3 apply_patches.py --target <パッケージのルート> [--include ID[,ID...]] [--dry-run]
 終了コード: 0=成功 / 1=ERROR パッチが失敗（何も書かない） / 2=target が com.unity.addressables ではない・patches.json の不備
@@ -8,8 +8,8 @@
 1回の実行の流れ:
   1. main: target/package.json の name と version を確認 → load_patches()＝patches.json（--include で絞り込み）を順に処理。
      versions の条件に version が合わないパッチは SKIPPED（何もしない・失敗にしない）
-  2. apply_patch: パッチ内の編集（カード snippets/<上流のファイルパス>/*.cs）をファイルごとにまとめる
-  3. apply_file: `// f4-patch:<id>` が必要数あれば何もしない(ALREADY)。一部だけなら失敗。無ければ編集を順に適用
+  2. apply_patch: パッチ内の編集（カード snippets/<上流のファイルパス>/*.cs や *.asmdef）をファイルごとにまとめる
+  3. apply_file: `// f4-patch:<id>`（JSON は `"f4-patch": "<id>"`）が必要数あれば何もしない(ALREADY)。一部だけなら失敗。無ければ編集を順に適用
   4. 各編集 op（replace / insert-after / insert-in-block）はテキストからアンカーをちょうど1件探し、書き換える
   5. 1パッチ内で失敗したらそのパッチは何も変えない（WARN は skip して続行）。ERROR が1つでもあれば全体で何も書かない
   6. ERROR が無ければ、変更のあったファイルだけ書き込む（--dry-run なら書かない）
@@ -197,6 +197,23 @@ def extend(text, pos, kind):
     raise PatchError("未知の extend: " + kind)
 
 
+JSON_EXTS = (".json", ".asmdef", ".asmref")
+
+
+def is_json(rel):
+    return os.path.splitext(rel)[1] in JSON_EXTS
+
+
+def marker(rel, pid):
+    """冪等判定の印。JSON はコメントを書けないので、キー "f4-patch" のメンバーにする（Unity は asmdef の知らないキーを無視する）。"""
+    return '"f4-patch": "{0}"'.format(pid) if is_json(rel) else "// f4-patch:" + pid
+
+
+def marker_pattern(rel, pid):
+    head = r'"f4-patch"[ \t]*:[ \t]*"' if is_json(rel) else r"//[ \t]*f4-patch:"
+    return head + re.escape(pid) + r"(?![\w-])"
+
+
 # --- op（3種類）: op(text, e, pid) -> 新しい text ---
 def op_replace(text, e, pid):
     """アンカー（extend で伸ばした範囲）を本文で置き換える。本文の {{match}}=元の範囲, {{expr}}, {{marker}}, {{グループ名}} が使える。
@@ -212,7 +229,7 @@ def op_replace(text, e, pid):
     ind = indent_of(text, m.start())
     u = unit_of(ind)
     vals = {k: text[slice(*m.span(k))] for k in m.re.groupindex}
-    vals.update(match=text[m.start():end], marker="// f4-patch:" + pid)
+    vals.update(match=text[m.start():end], marker=marker(e["file"], pid))
     if expr is not None:  # 2行目以降は dedent して「基準インデント + 2段」に揃える
         first, _, rest = expr.partition("\n")
         lines = textwrap.dedent(rest).split("\n") if rest else []
@@ -235,7 +252,7 @@ def op_insert_after(text, e, pid):
         need(text, e)
     end, _ = extend(text, m.end(), e.get("extend"))
     ind = indent_of(text, m.start())
-    code = fill(indent_block(to_unit(e["body"], unit_of(ind)), ind), {"marker": "// f4-patch:" + pid})
+    code = fill(indent_block(to_unit(e["body"], unit_of(ind)), ind), {"marker": marker(e["file"], pid)})
     eol = (text + "\n").find("\n", end - 1)  # アンカー終端を含む行の末尾
     return text[:eol] + "\n" + ("" if e.get("blank") == "no" else "\n") + code + text[eol:]
 
@@ -262,19 +279,19 @@ def op_insert_in_block(text, e, pid):
     if close_ind.strip():
         raise PatchError("閉じ括弧が単独行ではない")
     code = indent_block(to_unit(e["body"], unit_of(close_ind)), close_ind + unit_of(close_ind))
-    return text[:ls] + fill(code, {"marker": "// f4-patch:" + pid}) + "\n" + text[ls:]
+    return text[:ls] + fill(code, {"marker": marker(e["file"], pid)}) + "\n" + text[ls:]
 
 
 OPS = {"replace": op_replace, "insert-after": op_insert_after, "insert-in-block": op_insert_in_block}
 
 
-# --- カード（snippets/<上流のファイルパス(.cs除く)>/<パッチID>[.説明].cs） ---
+# --- カード（snippets/<上流のファイルパス(拡張子除く)>/<パッチID>[.説明].<拡張子>） ---
 def card(path):
     """カードを編集 dict にする（ヘッダ `// key: 値` と `// ▼ anchor|body|before|after（説明）` の節）。アンカーは正規表現（`//` 行は読み物）。
     前/後ろの節だけのカードは 本文 = 前 + `{{match}}`（元の範囲）+ 後ろ。"""
     with open(os.path.join(HERE, "snippets", *path.split("/")), encoding="utf-8") as f:
         lines = f.read().split("\n")
-    # 対象ファイルは置き場所で決まる: snippets/ からの相対パスの末尾（カード名）を除き ".cs" を付ける
+    # 対象ファイルは置き場所で決まる: snippets/ からの相対パスの末尾（カード名）を除き、カードの拡張子（.cs / .asmdef など）を付ける
     e, sec, cur = {}, {}, None
     for line in lines:
         if line.startswith("// ▼ "):
@@ -289,7 +306,7 @@ def card(path):
             m = re.match(r"//\s*([\w-]+):\s*(.*?)\s*$", line)
             if m:
                 e[m.group(1)] = m.group(2)
-    e["card"], e["file"] = path, "/".join(path.split("/")[:-1]) + ".cs"  # file: ヘッダは無視し、置き場所を優先
+    e["card"], e["file"] = path, "/".join(path.split("/")[:-1]) + os.path.splitext(path)[1]  # file: ヘッダは無視し、置き場所を優先
     e["anchor"] = "".join(l.strip() for l in sec["anchor"] if l.strip() and not l.lstrip().startswith("//"))
     text = lambda role: "\n".join(sec[role]).rstrip("\n")  # noqa: E731
     e["body"] = text("body") if "body" in sec else text("before") + "\n{{match}}\n" + text("after")
@@ -305,7 +322,7 @@ def apply_file(text, edits, pid):
     Before:  public class Foo            After(1回目): // f4-patch:<id> + public partial class Foo
     2回目: マーカーが既にあるので text をそのまま返す（ALREADY）。
     """
-    n = len(re.findall(r"//[ \t]*f4-patch:" + re.escape(pid) + r"(?![\w-])", text))
+    n = len(re.findall(marker_pattern(edits[0]["file"], pid), text))
     total = sum(e["body"].count("{{marker}}") for e in edits)
     if n >= total:
         return text
@@ -316,6 +333,11 @@ def apply_file(text, edits, pid):
             text = OPS[e["op"]](text, e, pid)
         except PatchError as err:
             raise PatchError("{0}: {1}".format(e.get("card") or e["file"], err))
+    if is_json(edits[0]["file"]):
+        try:
+            json.loads(text)
+        except ValueError as err:
+            raise PatchError("{0}: 書き換えた結果が JSON として読めない: {1}".format(edits[0]["file"], err))
     return text
 
 

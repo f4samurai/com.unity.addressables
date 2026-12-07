@@ -51,6 +51,25 @@ class OpsTest(unittest.TestCase):
         self.assertIn("2件", str(cm.exception))
 
 
+ASMDEF = '{\n    "name": "A",\n    "versionDefines": [\n        {\n            "name": "x",\n            "expression": "1",\n            "define": "X"\n        }\n    ]\n}'
+ADD_DEFINE = dict(file="A.asmdef", op="replace", anchor=r'(?P<head>"versionDefines":\s*\[)',
+                  body='{{head}}\n    {\n        {{marker}},\n        "define": "Y"\n    },')
+
+
+class JsonTest(unittest.TestCase):
+    def test_marker_is_json_member_and_idempotent(self):
+        once = ap.apply_file(ASMDEF, [ADD_DEFINE], "p")
+        self.assertIn('    "versionDefines": [\n        {\n            "f4-patch": "p",\n            "define": "Y"\n        },\n        {', once)
+        self.assertEqual(json.loads(once)["versionDefines"][0]["define"], "Y")
+        self.assertEqual(ap.apply_file(once, [ADD_DEFINE], "p"), once)
+
+    def test_broken_json_result_fails(self):
+        bad = dict(ADD_DEFINE, body='{{head}}\n    {\n        {{marker}}\n    }')
+        with self.assertRaises(ap.PatchError) as cm:
+            ap.apply_file(ASMDEF, [bad], "p")
+        self.assertIn("JSON", str(cm.exception))
+
+
 class BracketTest(unittest.TestCase):
     def block(self, inner):
         text = "class Foo\n{\n    void Init()\n    {\n" + inner + "    }\n    void Next()\n    {\n    }\n}\n"
