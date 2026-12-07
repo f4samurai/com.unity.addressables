@@ -1,0 +1,21 @@
+// op: replace
+//
+// ▼ anchor（versionDefines の配列の始まり）
+// 上流:     "versionDefines": [
+(?P<head>"versionDefines":\s*\[)
+// Before: "versionDefines": [
+//             { "name": "com.unity.services.ccd.management", ... }
+// After:  "versionDefines": [
+//             { "f4-patch": "<id>", "name": "Unity", "expression": "6000.0", "define": "F4SAMURAI_UNITY_ADDRESSABLES_2_OR_NEWER" },
+//             { "name": "com.unity.services.ccd.management", ... }
+//
+// 条件を自分のパッケージ（com.unity.addressables）にしても Unity は define を立てないので、2.x の最低要件の Unity 6000.0 を条件にし、2.x だけに当てるのは patches.json の versions で行う。
+//
+// ▼ body（先頭に、Addressables 2.x で必ず立つ define を足す。asmref でこのアセンブリに入るパッケージのコードが版を見分けるのに使う）
+{{head}}
+    {
+        {{marker}},
+        "name": "Unity",
+        "expression": "6000.0",
+        "define": "F4SAMURAI_UNITY_ADDRESSABLES_2_OR_NEWER"
+    },

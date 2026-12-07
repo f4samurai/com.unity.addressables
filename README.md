@@ -56,6 +56,7 @@ snippets/Runtime/Addressables/web-request-complete.cs                       → 
 snippets/Editor/Settings/AssetReferenceDrawerUtilities/missing-asset-label.constants.cs → Editor/Settings/AssetReferenceDrawerUtilities.cs
 snippets/Runtime/ResourceLocators/ContentCatalogData/internal-locator-fields.key-data.cs → Runtime/ResourceLocators/ContentCatalogData.cs
 snippets/Runtime/AssemblyInfo/internals-visible-to.cs                       → Runtime/AssemblyInfo.cs
+snippets/Runtime/Unity.Addressables/addressables-2-version-define.asmdef    → Runtime/Unity.Addressables.asmdef
 ```
 
 カードの先頭は `// op: ...` のヘッダ（`op` / `anchor` / `within` /

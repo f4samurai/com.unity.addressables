@@ -69,6 +69,10 @@ class JsonTest(unittest.TestCase):
             ap.apply_file(ASMDEF, [bad], "p")
         self.assertIn("JSON", str(cm.exception))
 
+    def test_card_extension_decides_target_file(self):
+        card = "Runtime/Unity.Addressables/addressables-2-version-define.asmdef"
+        self.assertEqual(ap.card(card)["file"], "Runtime/Unity.Addressables.asmdef")
+
 
 class BracketTest(unittest.TestCase):
     def block(self, inner):
