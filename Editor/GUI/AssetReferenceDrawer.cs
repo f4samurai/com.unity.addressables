@@ -227,8 +227,20 @@ namespace UnityEditor.AddressableAssets.GUI
             else
             {
                 UnityEngine.GUI.SetNextControlName(controlName);
+                // f4-patch:missing-asset-label
+                Color originalBackgroundColor = Color.clear;
+                bool isMissing = nameToUse.Contains("Missing");
+                if (isMissing)
+                {
+                    originalBackgroundColor = UnityEngine.GUI.backgroundColor;
+                    UnityEngine.GUI.backgroundColor = Color.red;
+                }
                 if (EditorGUI.DropdownButton(assetDropDownRect, new GUIContent(nameToUse), FocusType.Keyboard, EditorStyles.objectField))
                     UnityEngine.GUI.FocusControl(controlName);
+                if (isMissing)
+                {
+                    UnityEngine.GUI.backgroundColor = originalBackgroundColor;
+                }
             }
 
             DrawCaret(pickerRect);

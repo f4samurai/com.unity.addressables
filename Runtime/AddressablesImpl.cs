@@ -19,13 +19,18 @@ using UnityEngine.SceneManagement;
 
 namespace UnityEngine.AddressableAssets
 {
-    internal class AddressablesImpl : IEqualityComparer<IResourceLocation>
+    // f4-patch:partial-addressables-impl
+    internal partial class AddressablesImpl : IEqualityComparer<IResourceLocation>
     {
         ResourceManager m_ResourceManager;
         IInstanceProvider m_InstanceProvider;
         int m_CatalogRequestsTimeout;
 
         internal const string kCacheDataFolder = "{UnityEngine.Application.persistentDataPath}/com.unity.addressables/";
+
+        // f4-patch:expect-to-exist
+        const string kSuppressErrorLogExceptionDataKey = "suppressErrorLog";
+        HashSet<int> m_SuppressErrorLogHandles = new HashSet<int>();
 
         public IInstanceProvider InstanceProvider
         {
@@ -97,6 +102,13 @@ namespace UnityEngine.AddressableAssets
         {
             get { return ResourceManager.WebRequestOverride; }
             set { ResourceManager.WebRequestOverride = value; }
+        }
+
+        // f4-patch:web-request-complete
+        public Action<UnityWebRequest> OnWebRequestComplete
+        {
+            get { return ResourceManager.OnWebRequestComplete; }
+            set { ResourceManager.OnWebRequestComplete = value; }
         }
 
         public AsyncOperationHandle ChainOperation
@@ -212,11 +224,22 @@ namespace UnityEngine.AddressableAssets
         {
             if (op.Status == AsyncOperationStatus.Failed)
             {
-                Debug.LogError(ex.ToString());
+                // f4-patch:expect-to-exist
+                if (!ShouldSuppressErrorLog(op, ex))
+                    Debug.LogError(ex.ToString());
                 Addressables.Log($"Failed op : {op.DebugName}");
             }
             else
                 Addressables.Log(ex.ToString());
+        }
+
+        // f4-patch:expect-to-exist
+        bool ShouldSuppressErrorLog(AsyncOperationHandle op, Exception ex)
+        {
+            if (m_SuppressErrorLogHandles.Contains(op.GetHashCode()))
+                return true;
+
+            return ex.Data.Contains(kSuppressErrorLogExceptionDataKey) && ex.Data[kSuppressErrorLogExceptionDataKey] is bool expectToExist && !expectToExist;
         }
 
         public void LogException(Exception ex)
@@ -558,29 +581,41 @@ namespace UnityEngine.AddressableAssets
             m_resultToHandle.Clear();
         }
 
-        public AsyncOperationHandle<TObject> LoadAssetAsync<TObject>(IResourceLocation location)
+        // f4-patch:expect-to-exist
+        public AsyncOperationHandle<TObject> LoadAssetAsync<TObject>(IResourceLocation location, bool expectToExist = true)
         {
             QueueEditorUpdateIfNeeded();
             if (ShouldChainRequest)
-                return TrackHandle(LoadAssetWithChain<TObject>(ChainOperation, location));
-            return TrackHandle(ResourceManager.ProvideResource<TObject>(location));
+                // f4-patch:expect-to-exist
+                return TrackHandle(LoadAssetWithChain<TObject>(ChainOperation, location, expectToExist));
+            // f4-patch:expect-to-exist
+            var handle = ResourceManager.ProvideResource<TObject>(location);
+            if (!expectToExist)
+                m_SuppressErrorLogHandles.Add(handle.GetHashCode());
+            return TrackHandle(handle);
         }
 
-        AsyncOperationHandle<TObject> LoadAssetWithChain<TObject>(AsyncOperationHandle dep, IResourceLocation loc)
+        // f4-patch:expect-to-exist
+        AsyncOperationHandle<TObject> LoadAssetWithChain<TObject>(AsyncOperationHandle dep, IResourceLocation loc, bool expectToExist = true)
         {
-            return ResourceManager.CreateChainOperation(dep, op => LoadAssetAsync<TObject>(loc));
+            // f4-patch:expect-to-exist
+            return ResourceManager.CreateChainOperation(dep, op => LoadAssetAsync<TObject>(loc, expectToExist));
         }
 
-        AsyncOperationHandle<TObject> LoadAssetWithChain<TObject>(AsyncOperationHandle dep, object key)
+        // f4-patch:expect-to-exist
+        AsyncOperationHandle<TObject> LoadAssetWithChain<TObject>(AsyncOperationHandle dep, object key, bool expectToExist = true)
         {
-            return ResourceManager.CreateChainOperation(dep, op => LoadAssetAsync<TObject>(key));
+            // f4-patch:expect-to-exist
+            return ResourceManager.CreateChainOperation(dep, op => LoadAssetAsync<TObject>(key, expectToExist));
         }
 
-        public AsyncOperationHandle<TObject> LoadAssetAsync<TObject>(object key)
+        // f4-patch:expect-to-exist
+        public AsyncOperationHandle<TObject> LoadAssetAsync<TObject>(object key, bool expectToExist = true)
         {
             QueueEditorUpdateIfNeeded();
             if (ShouldChainRequest)
-                return TrackHandle(LoadAssetWithChain<TObject>(ChainOperation, key));
+                // f4-patch:expect-to-exist
+                return TrackHandle(LoadAssetWithChain<TObject>(ChainOperation, key, expectToExist));
 
             key = EvaluateKey(key);
 
@@ -599,12 +634,21 @@ namespace UnityEngine.AddressableAssets
                     {
                         var provider = ResourceManager.GetResourceProvider(typeof(TObject), loc);
                         if (provider != null)
-                            return TrackHandle(ResourceManager.ProvideResource<TObject>(loc));
+                        {
+                            // f4-patch:expect-to-exist
+                            var handle = ResourceManager.ProvideResource<TObject>(loc);
+                            if (!expectToExist)
+                                m_SuppressErrorLogHandles.Add(handle.GetHashCode());
+                            return TrackHandle(handle);
+                        }
                     }
                 }
             }
 
-            return ResourceManager.CreateCompletedOperationWithException<TObject>(default(TObject), new InvalidKeyException(key, t, this));
+            // f4-patch:expect-to-exist
+            var ex = new InvalidKeyException(key, t, this);
+            ex.Data.Add(kSuppressErrorLogExceptionDataKey, expectToExist);
+            return ResourceManager.CreateCompletedOperationWithException<TObject>(default(TObject), ex);
         }
 
         class LoadResourceLocationKeyOp : AsyncOperationBase<IList<IResourceLocation>>
@@ -804,6 +848,8 @@ namespace UnityEngine.AddressableAssets
                     handle.Destroyed += m_OnHandleDestroyedAction;
                 }
             }
+            // f4-patch:expect-to-exist
+            m_SuppressErrorLogHandles.Remove(handle.GetHashCode());
         }
 
         public void Release<TObject>(TObject obj)
@@ -825,6 +871,24 @@ namespace UnityEngine.AddressableAssets
 
         public void Release<TObject>(AsyncOperationHandle<TObject> handle)
         {
+            m_ResourceManager.Release(handle);
+        }
+
+        // f4-patch:release-scene-options-2x
+        public void Release(AsyncOperationHandle<SceneInstance> handle, UnloadSceneOptions unloadSceneOptions)
+        {
+            SceneInstance sceneInstance = (SceneInstance)Convert.ChangeType(handle.Result, typeof(SceneInstance));
+            if (sceneInstance.Scene.isLoaded && handle.ReferenceCount == 1)
+            {
+                if (ActiveSceneInstances == 1 && m_SceneInstances.First().Equals(handle))
+                    m_SceneInstances.Clear();
+                UnloadSceneAsync(handle, unloadSceneOptions, true);
+            }
+            else if (!sceneInstance.Scene.isLoaded && handle.ReferenceCount == 2)
+            {
+                AutoReleaseHandleOnCompletion(handle, unloadSceneOptions);
+            }
+
             m_ResourceManager.Release(handle);
         }
 
@@ -1112,6 +1176,12 @@ namespace UnityEngine.AddressableAssets
         internal void AutoReleaseHandleOnTypelessCompletion<TObject>(AsyncOperationHandle<TObject> handle)
         {
             handle.CompletedTypeless += op => op.Release();
+        }
+
+        // f4-patch:release-scene-options-2x
+        internal void AutoReleaseHandleOnCompletion(AsyncOperationHandle<SceneInstance> handle, UnloadSceneOptions unloadSceneOptions)
+        {
+            handle.Completed += op => Release(op, unloadSceneOptions);
         }
 
         public AsyncOperationHandle<bool> ClearDependencyCacheAsync(object key, bool autoReleaseHandle)

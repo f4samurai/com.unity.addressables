@@ -512,7 +512,14 @@ namespace UnityEditor.AddressableAssets.Tests
             foreach (var p in paths)
             {
                 if(Path.GetFileNameWithoutExtension(p).EndsWith("catalog"))
+                {
+                    // f4-patch:json-catalog-test-compile
+                #if ENABLE_JSON_CATALOG
+                    return ContentCatalogData.LoadFromFile(p).CreateCustomLocator();
+                #else
                     return ContentCatalogData.LoadFromFile(p, true).CreateCustomLocator();
+                #endif
+                }
             }
             return null;
         }

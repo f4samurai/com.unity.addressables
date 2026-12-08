@@ -10,3 +10,5 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Unity.Addressables.Runtime.Tests")]
 [assembly: InternalsVisibleTo("Unity.Addressables.Samples.Tests")]
 [assembly: InternalsVisibleTo("Unity.Addressables.Android")]
+// f4-patch:internals-visible-to
+[assembly: InternalsVisibleTo("F4samurai.Addressables.Editor")]
