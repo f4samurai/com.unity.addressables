@@ -207,5 +207,15 @@
             "Editor/BuildReportVisualizer/ContentView/ContentView/spinner-style-rotate.reset.cs",
             "Editor/BuildReportVisualizer/ContentView/ContentView/spinner-style-rotate.spin.cs"
         ]
+    },
+    {
+        "patchId": "addressables-2-version-define",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "Unity.Addressables / Unity.ResourceManager の asmdef に、Addressables 2.x のときに立つ define F4SAMURAI_UNITY_ADDRESSABLES_2_OR_NEWER を足す（asmref でこれらのアセンブリに入る ryoma-addressables のコードが 1.21.x と 2.x を見分けるため）",
+        "cards": [
+            "Runtime/Unity.Addressables/addressables-2-version-define.asmdef",
+            "Runtime/ResourceManager/Unity.ResourceManager/addressables-2-version-define.asmdef"
+        ]
     }
 ]

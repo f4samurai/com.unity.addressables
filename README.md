@@ -2,7 +2,7 @@
 
 ## ① これは何か
 
-上流の `com.unity.addressables`（C#）に、F4 独自の修正を「アンカー検索＋置換」で当てるツールです。
+上流の `com.unity.addressables`（C# と asmdef）に、F4 独自の修正を「アンカー検索＋置換」で当てるツールです。
 Python 3 標準ライブラリのみ・1ファイル（`apply_patches.py`）で動き、パッチはすべて「カード」（`snippets/` の C# 片）に書き、
 パッチ一覧は `patches.json`（キー4つのオブジェクトの配列）だけです。何度実行しても結果は同じ（冪等）で、上流が変わって
 アンカーが合わなくなったときは書き込まずに失敗を知らせます。上流ファイルの BOM と改行コード（LF/CRLF）は保ったまま書き換えます。
@@ -33,7 +33,7 @@ python3 apply_patches.py --target <パス> [--include ID[,ID...]] [--dry-run]
 
 1. `target/package.json` の name と version を確認し、`patches.json`（`--include` で絞り込み）を順に処理する。`versions` の条件に version が合わないパッチは SKIPPED（何もしない。失敗にもしない）
 2. パッチ内の編集（カード）を対象ファイルごとにまとめる
-3. `// f4-patch:<id>` のマーカーが必要数あれば何もしない（ALREADY）。一部だけなら失敗
+3. `// f4-patch:<id>` のマーカー（JSON のファイルは `"f4-patch": "<id>"` のメンバー）が必要数あれば何もしない（ALREADY）。一部だけなら失敗
 4. 無ければ編集を順に適用する。テキストからアンカーをちょうど1件探して書き換える
 5. 1パッチ内で失敗したら、そのパッチは何も変えない（WARN は skip して続行）
 6. ERROR が1つでもあれば全体で何も書かない。無ければ変更のあったファイルだけ書く（`--dry-run` なら書かない）
@@ -43,9 +43,10 @@ python3 apply_patches.py --target <パス> [--include ID[,ID...]] [--dry-run]
 
 ## ④ スニペットの置き方
 
-`snippets/<上流のファイルパス(.cs を除く)>/<パッチID>[.説明].cs`
+`snippets/<上流のファイルパス(拡張子を除く)>/<パッチID>[.説明].<拡張子>`
 
-- カードの対象ファイルは置き場所で決まる（`snippets/` からの相対パスの末尾＝カード名を除き、`.cs` を付けたもの）
+- カードの対象ファイルは置き場所で決まる（`snippets/` からの相対パスの末尾＝カード名を除き、カードの拡張子を付けたもの）
+- asmdef などの JSON（`.json` / `.asmdef` / `.asmref`）も対象にできる。JSON はコメントを書けないので、マーカーは `{{marker}}` が `"f4-patch": "<id>"` のメンバーになる（Unity は asmdef の知らないキーを無視する）。書き換えた結果が JSON として読めなければ失敗にする
 - 例: 対象が `Runtime/Addressables.cs` なら `snippets/Runtime/Addressables/<パッチID>.cs`
 - 同じファイルに同じパッチのカードが複数あるときだけ `.説明` を付ける
 - ネームスペースやクラス名は使わない（AssemblyInfo.cs や 1ファイル内の複数クラスも同じ規則）
@@ -55,6 +56,7 @@ snippets/Runtime/Addressables/web-request-complete.cs                       → 
 snippets/Editor/Settings/AssetReferenceDrawerUtilities/missing-asset-label.constants.cs → Editor/Settings/AssetReferenceDrawerUtilities.cs
 snippets/Runtime/ResourceLocators/ContentCatalogData/internal-locator-fields.key-data.cs → Runtime/ResourceLocators/ContentCatalogData.cs
 snippets/Runtime/AssemblyInfo/internals-visible-to.cs                       → Runtime/AssemblyInfo.cs
+snippets/Runtime/Unity.Addressables/addressables-2-version-define.asmdef    → Runtime/Unity.Addressables.asmdef
 ```
 
 カードの先頭は `// op: ...` のヘッダ（`op` / `anchor` / `within` /
