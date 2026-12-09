@@ -217,5 +217,15 @@
             "Runtime/Unity.Addressables/addressables-2-version-define.asmdef",
             "Runtime/ResourceManager/Unity.ResourceManager/addressables-2-version-define.asmdef"
         ]
+    },
+    {
+        "patchId": "editor-locator-catalog-keys",
+        "severity": "ERROR",
+        "versions": ">=2.0.0",
+        "description": "Editor のロード（Use Asset Database など）でも、グループの Include Addresses / GUIDs / Labels in Catalog がオフのキーでは引けないようにし、実機と同じ結果にする",
+        "cards": [
+            "Editor/Build/AddressableAssetSettingsLocator/editor-locator-catalog-keys.rebuild.cs",
+            "Editor/Build/AddressableAssetSettingsLocator/editor-locator-catalog-keys.add-entries.cs"
+        ]
     }
 ]
