@@ -227,5 +227,14 @@
             "Editor/Build/AddressableAssetSettingsLocator/editor-locator-catalog-keys.rebuild.cs",
             "Editor/Build/AddressableAssetSettingsLocator/editor-locator-catalog-keys.add-entries.cs"
         ]
+    },
+    {
+        "patchId": "no-address-inspector-label",
+        "severity": "WARN",
+        "description": "Include Addresses in Catalog がオフのグループのアセットは、インスペクタのアドレス欄を編集できない「アドレスなし」の表示にする",
+        "cards": [
+            "Editor/GUI/AssetInspectorGUI/no-address-inspector-label.members.cs",
+            "Editor/GUI/AssetInspectorGUI/no-address-inspector-label.address-field.cs"
+        ]
     }
 ]
