@@ -225,7 +225,8 @@
         "description": "Use Asset Database のロードでも、グループの Include Addresses / GUIDs / Labels in Catalog がオフのキーでは引けないようにし、実機と同じ結果にする",
         "cards": [
             "Editor/Build/AddressableAssetSettingsLocator/editor-locator-catalog-keys.rebuild.cs",
-            "Editor/Build/AddressableAssetSettingsLocator/editor-locator-catalog-keys.add-entries.cs"
+            "Editor/Build/AddressableAssetSettingsLocator/editor-locator-catalog-keys.add-entries.cs",
+            "Tests/Editor/AddressableAssetSettingsLocatorTests/editor-locator-catalog-keys.cs"
         ]
     },
     {
