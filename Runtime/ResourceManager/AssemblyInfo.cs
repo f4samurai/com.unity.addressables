@@ -12,3 +12,4 @@ using System.Runtime.CompilerServices;
 #endif
 // f4-patch:internals-visible-to
 [assembly: InternalsVisibleTo("F4samurai.Addressables")]
+[assembly: InternalsVisibleTo("F4samurai.Infrastructure")]

@@ -10,3 +10,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Unity.Addressables.Android.Editor")]
 // f4-patch:internals-visible-to
 [assembly: InternalsVisibleTo("F4samurai.Addressables.Editor")]
+[assembly: InternalsVisibleTo("F4samurai.Infrastructure.Editor")]
