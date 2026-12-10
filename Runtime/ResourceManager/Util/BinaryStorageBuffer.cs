@@ -232,6 +232,11 @@ namespace UnityEngine.ResourceManagement.Util
             LRUCache<uint, object> m_Cache;
             uint m_MinCachedObjectSize = 0;
             StringBuilder stringBuilder;
+
+            // f4-patch:binary-catalog-locator-memory
+            const int k_SharedDependencyListsCapacity = 512;
+            internal readonly Dictionary<uint, List<ResourceManagement.ResourceLocations.IResourceLocation>> SharedDependencyLists =
+                new Dictionary<uint, List<ResourceManagement.ResourceLocations.IResourceLocation>>(k_SharedDependencyListsCapacity);
             public void GetCacheStats(out int reqCount, out int reqHits)
             {
                 reqCount = m_Cache.requestCount;

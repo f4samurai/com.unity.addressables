@@ -115,13 +115,8 @@ public class AddressablesPlayerBuildProcessor : BuildPlayerProcessor
             }
         }
 
-        string buildPath = Addressables.BuildPath + "/AddressablesLink/link.xml";
-        if (File.Exists(buildPath))
-        {
-            string projectPath = GetLinkPath(settings, true);
-            File.Copy(buildPath, projectPath, true);
-            AssetDatabase.ImportAsset(projectPath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.DontDownloadFromCacheServer);
-        }
+        // f4-patch:pass-link-xml-to-linker
+        // link.xml は AddressablesLinkXmlLinkerProcessor がストリップに直接渡す
     }
 
     static AddressablesPlayerBuildResult DefaultBuild(AddressableAssetSettings settings, BuildPlayerContext buildPlayerContext)
@@ -187,5 +182,23 @@ public class AddressablesPlayerBuildProcessor : BuildPlayerProcessor
         if (Directory.Exists(Addressables.BuildPath) && (AddPathToStreamingAssets != null ? AddPathToStreamingAssets.Invoke(Addressables.BuildPath) : true))
             pairs.Add(new KeyValuePair<string, string>(Addressables.BuildPath, "aa"));
         return pairs;
+    }
+}
+
+// f4-patch:pass-link-xml-to-linker
+internal sealed class AddressablesLinkXmlLinkerProcessor : UnityEditor.Build.IUnityLinkerProcessor
+{
+    public int callbackOrder => 0;
+
+    public string GenerateAdditionalLinkXmlFile(UnityEditor.Build.Reporting.BuildReport report, UnityEditor.UnityLinker.UnityLinkerBuildPipelineData data)
+    {
+        string path = Path.GetFullPath(Path.Combine(Addressables.BuildPath, "AddressablesLink", "link.xml"));
+        if (!File.Exists(path))
+        {
+            Debug.LogWarning($"Addressables link.xml was not found, so it is not passed to the linker: {path}");
+            return null;
+        }
+
+        return path;
     }
 }

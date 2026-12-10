@@ -13,6 +13,12 @@
     "defineConstraints": [],
     "versionDefines": [
         {
+            "f4-patch": "addressables-2-version-define",
+            "name": "Unity",
+            "expression": "6000.0",
+            "define": "F4SAMURAI_UNITY_ADDRESSABLES_2_OR_NEWER"
+        },
+        {
             "name": "com.unity.services.ccd.management",
             "expression": "[2.0.0,4.0.0)",
             "define": "ENABLE_CCD"

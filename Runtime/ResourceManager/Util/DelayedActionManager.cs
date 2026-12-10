@@ -5,7 +5,8 @@ using UnityEditor;
 
 namespace UnityEngine.ResourceManagement.Util
 {
-    internal class DelayedActionManager : ComponentSingleton<DelayedActionManager>
+    // f4-patch:public-delayed-action-manager
+    public class DelayedActionManager : ComponentSingleton<DelayedActionManager>
     {
         struct DelegateInfo
         {

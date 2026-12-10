@@ -23,6 +23,16 @@ namespace UnityEditor.AddressableAssets.GUI
 
         static GUIContent s_GroupsDropdownLabelContent = new GUIContent("Group", "The Addressable Group that this asset is assigned to.");
 
+        // f4-patch:no-address-inspector-label
+        private static readonly GUIContent s_noAddressInCatalogContent = new GUIContent("(No address: not included in the catalog)",
+            "Include Addresses in Catalog is disabled for this group, so this asset cannot be loaded by its address on device. Load it by a key this group includes in the catalog (GUID / label), or as a dependency.");
+
+        private static bool IncludesAddressInCatalog(AddressableAssetGroup group)
+        {
+            var schema = group != null ? group.GetSchema<UnityEditor.AddressableAssets.Settings.GroupSchemas.BundledAssetGroupSchema>() : null;
+            return schema == null || schema.IncludeAddressInCatalog;
+        }
+
         static int s_MaxLabelCharCount = 35;
         static GUIContent s_ConfigureLabelsGUIContent = new GUIContent("", "Configure Addressables Labels");
         static int s_RemoveButtonWidth = 8;
@@ -205,7 +215,13 @@ namespace UnityEditor.AddressableAssets.GUI
 
                     if (editor.targets.Length == 1)
                     {
-                        if (!entryInfo.IsMainAsset || entryInfo.MainAssetEntry.IsSubAsset)
+                        // f4-patch:no-address-inspector-label
+                        if (!IncludesAddressInCatalog(entryInfo.MainAssetEntry.parentGroup))
+                        {
+                            using (new EditorGUI.DisabledScope(true))
+                                EditorGUILayout.LabelField(s_noAddressInCatalogContent, EditorStyles.textField, GUILayout.ExpandWidth(true));
+                        }
+                        else if (!entryInfo.IsMainAsset || entryInfo.MainAssetEntry.IsSubAsset)
                         {
                             bool preAddressPrevEnabledState = UnityEngine.GUI.enabled;
                             UnityEngine.GUI.enabled = false;

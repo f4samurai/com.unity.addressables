@@ -111,6 +111,13 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
                         errMessage = e.Message;
 
                     Debug.LogError(errMessage);
+                    // f4-patch:log-inner-exceptions
+                    if (e.InnerException != null)
+                    {
+                        var sb = new System.Text.StringBuilder();
+                        CollectInnerExceptionInfo(e.InnerException, sb, 0);
+                        Debug.LogError(sb.ToString());
+                    }
                     return AddressableAssetBuildResult.CreateResult<TResult>(null, 0, errMessage);
                 }
 
@@ -127,6 +134,33 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
             }
 
             return result;
+            // f4-patch:log-inner-exceptions
+            void CollectInnerExceptionInfo(Exception ex, System.Text.StringBuilder sb, int depth)
+            {
+                if (ex == null)
+                    return;
+
+                if (depth > 0)
+                {
+                    string indent = new string(' ', depth * 2);
+                    sb.AppendLine($"{indent}[Exception depth: {depth}]");
+                    sb.AppendLine($"{indent}Type       : {ex.GetType().FullName}");
+                    sb.AppendLine($"{indent}Message    : {ex.Message}");
+                    sb.AppendLine($"{indent}StackTrace :");
+                    sb.AppendLine($"{indent}{ex.StackTrace}");
+                }
+
+                if (ex is AggregateException aggEx)
+                {
+                    foreach (var inner in aggEx.InnerExceptions)
+                        CollectInnerExceptionInfo(inner, sb, depth + 1);
+                }
+                else if (ex.InnerException != null)
+                {
+                    sb.AppendLine($"{new string(' ', depth * 2)}↓ InnerException");
+                    CollectInnerExceptionInfo(ex.InnerException, sb, depth + 1);
+                }
+            }
         }
 
         /// <summary>

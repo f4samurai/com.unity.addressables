@@ -69,7 +69,8 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
     /// Container for ContentCatalogEntries.
     /// </summary>
     [Serializable]
-    public class ContentCatalogData
+    // f4-patch:catalog-serializer-hook
+    public partial class ContentCatalogData
     {
         //used to verify that this is a valid catalog data file
         static int kMagic = nameof(ContentCatalogData).GetHashCode();
@@ -389,14 +390,27 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
             return new ResourceLocator(m_LocatorId, m_Reader, providerSuffix);
         }
 
-        internal class Serializer : BinaryStorageBuffer.ISerializationAdapter<ContentCatalogData>
+        // f4-patch:catalog-serializer-hook
+        internal partial class Serializer : BinaryStorageBuffer.ISerializationAdapter<ContentCatalogData>
         {
-            public IEnumerable<BinaryStorageBuffer.ISerializationAdapter> Dependencies => new BinaryStorageBuffer.ISerializationAdapter[]
+            public IEnumerable<BinaryStorageBuffer.ISerializationAdapter> Dependencies
             {
-                new ObjectInitializationData.Serializer(),
-                new AssetBundleRequestOptionsSerializationAdapter(),
-                new ResourceLocator.ResourceLocation.Serializer(resolveInternalIds)
-            };
+                get
+                {
+                    var adapters = new List<BinaryStorageBuffer.ISerializationAdapter>(new BinaryStorageBuffer.ISerializationAdapter[]
+                    {
+                        new ObjectInitializationData.Serializer(),
+                        new AssetBundleRequestOptionsSerializationAdapter(),
+                        new ResourceLocator.ResourceLocation.Serializer(resolveInternalIds)
+                    });
+                    // f4-patch:catalog-serializer-hook
+                    AddAdditionalAdapters(adapters);
+                    return adapters;
+                }
+            }
+
+            // 実装が存在しない場合は呼び出しごと取り除かれる
+            static partial void AddAdditionalAdapters(List<BinaryStorageBuffer.ISerializationAdapter> adapters);
 
             bool resolveInternalIds = true;
             public Serializer WithInternalIdResolvingDisabled()
@@ -1140,8 +1154,14 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
                     {
                         if (_deps == null)
                         {
-                            _deps = new List<IResourceLocation>();
-                            reader.ProcessObjectArray<ResourceLocation, ResourceLocation>(dependencyDataOffset, out var size, this, ProcDependencies, true);
+                            // f4-patch:binary-catalog-locator-memory
+                            if (!reader.SharedDependencyLists.TryGetValue(dependencyDataOffset, out var sharedDeps))
+                            {
+                                reader.ProcessObjectArray<ResourceLocation, ResourceLocation>(dependencyDataOffset, out var size, this, ProcDependencies, true);
+                                sharedDeps = _deps ?? new List<IResourceLocation>();
+                                reader.SharedDependencyLists.Add(dependencyDataOffset, sharedDeps);
+                            }
+                            _deps = sharedDeps;
                         }
                         return _deps;
                     }
@@ -1164,11 +1184,18 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
                 }
             }
 
-            Dictionary<object, uint> keyData;
-            BinaryStorageBuffer.Reader reader;
+            // f4-patch:internal-locator-fields
+            internal Dictionary<object, uint> keyData;
+            internal BinaryStorageBuffer.Reader reader;
             public string LocatorId { get; private set; }
             public IEnumerable<object> Keys => keyData.Keys;
-            string providerSuffix;
+            internal string providerSuffix;
+
+            // f4-patch:binary-catalog-locator-memory
+            internal void ResetReaderCache(int maxCachedObjects, uint minCachedObjSize)
+            {
+                reader.ResetCache(maxCachedObjects, minCachedObjSize);
+            }
 
             //TODO: this is VERY expensive with this locator since it will expand the entire thing into memory and then throw most of it away.
             public IEnumerable<IResourceLocation> AllLocations

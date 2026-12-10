@@ -425,6 +425,8 @@ namespace UnityEditor.AddressableAssets.Settings
                     m_SerializeEntries.Add(e);
             }
             m_SerializeEntries.Sort((a, b) => string.CompareOrdinal(a.guid, b.guid));
+            // f4-patch:sort-entries-by-guid
+            m_SerializeEntries.Sort((e1, e2) => e1.guid.CompareTo(e2.guid));
         }
 
         /// <summary>

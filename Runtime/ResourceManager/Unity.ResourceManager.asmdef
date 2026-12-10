@@ -13,6 +13,12 @@
     "defineConstraints": [],
     "versionDefines": [
         {
+            "f4-patch": "addressables-2-version-define",
+            "name": "Unity",
+            "expression": "6000.0",
+            "define": "F4SAMURAI_UNITY_ADDRESSABLES_2_OR_NEWER"
+        },
+        {
             "name": "Unity",
             "expression": "2021.2.0a19",
             "define": "ENABLE_ASYNC_ASSETBUNDLE_UWR"

@@ -881,6 +881,37 @@ namespace UnityEditor.AddressableAssets.GUI
             var assetPath = EditorUtility.OpenFilePanelWithFilters("Data Builder", "Assets", new[] {"Data Builder", "asset"});
             if (string.IsNullOrEmpty(assetPath))
                 return;
+            // f4-patch:resolve-symlinked-data-builder
+            if (File.Exists(assetPath) && assetPath.IndexOf("Assets/", StringComparison.Ordinal) == -1)
+            {
+                UnityEngine.Debug.Log("Data Builder asset is not in the Assets folder, this is a symbol link searching by name...");
+                string fileName = Path.GetFileNameWithoutExtension(assetPath);
+                var files = AssetDatabase.FindAssets(fileName + " t:ScriptableObject");
+                if (files == null || files.Length == 0)
+                {
+                    return;
+                }
+                if (files.Length > 1)
+                {
+                    UnityEngine.Debug.LogError("Data Builder asset must be only one asset with that name in the Assets folder.");
+                    return;
+                }
+                bool result = EditorUtility.DisplayDialog(
+                    "Title",
+                    $"{assetPath} はSymbol Linkファイルので、Unityでこのファイル名を使って探した、{AssetDatabase.GUIDToAssetPath(files[0])}正しいファイルですか？",
+                    "はい",
+                    "いいえ"
+                );
+                if (result)
+                {
+                    assetPath = AssetDatabase.GUIDToAssetPath(files[0]);
+                    UnityEngine.Debug.Log($"Correct file path in Unity is {assetPath}.");
+                }
+                else
+                {
+                    return;
+                }
+            }
             var builder = AssetDatabase.LoadAssetAtPath<ScriptableObject>(assetPath.Substring(assetPath.IndexOf("Assets/", StringComparison.Ordinal)));
             if (!typeof(IDataBuilder).IsAssignableFrom(builder.GetType()))
             {

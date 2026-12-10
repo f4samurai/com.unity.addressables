@@ -21,6 +21,9 @@ namespace UnityEditor.AddressableAssets.Settings
     {
         internal const string noAssetString = "None (Addressable Asset)";
         internal const string noAssetTypeStringformat = "None (Addressable {0})";
+        // f4-patch:missing-asset-label
+        internal const string missingAssetString = "Missing";
+        internal const string missingAssetTypeStringformat = "Missing ({0})";
 
         static internal bool ValidateAsset(AssetReference assetRefObject, List<AssetReferenceUIRestrictionSurrogate> restrictions, Object obj)
         {
@@ -339,7 +342,13 @@ namespace UnityEditor.AddressableAssets.Settings
             var currentRef =
                 property.GetActualObjectForSerializedProperty<AssetReference>(propertyField, ref labelText);
 
-            string nameToUse = currentRef.editorAsset != null ? currentRef.editorAsset.name : ConstructNoAssetLabel(propertyField.FieldType);
+            // f4-patch:missing-asset-label
+            var editorAsset = currentRef.editorAsset;
+            string nameToUse = editorAsset != null ? currentRef.editorAsset.name : ConstructNoAssetLabel(propertyField.FieldType);
+            if (editorAsset == null && !string.IsNullOrEmpty(currentRef.AssetGUID))
+            {
+                nameToUse = ConstructMissingAssetLabel(propertyField.FieldType);
+            }
 
             if (property.serializedObject.targetObjects.Length > 1)
             {
@@ -376,6 +385,19 @@ namespace UnityEditor.AddressableAssets.Settings
         }
 
         static string FormatNoAssetString(string n) => string.IsNullOrEmpty(n) ? noAssetString : string.Format(noAssetTypeStringformat, n);
+
+        // f4-patch:missing-asset-label
+        internal static string ConstructMissingAssetLabel(Type t)
+        {
+            if (t == null || t == typeof(AssetReference))
+                return FormatMissingAssetString(string.Empty);
+            t = GetGenericType(t);
+            if (t == null || t == typeof(AssetReference))
+                return FormatMissingAssetString(string.Empty);
+            return FormatMissingAssetString(t.Name);
+        }
+
+        static string FormatMissingAssetString(string n) => string.IsNullOrEmpty(n) ? missingAssetString : string.Format(missingAssetTypeStringformat, n);
 
         internal static Type GetGenericType(Type t)
         {

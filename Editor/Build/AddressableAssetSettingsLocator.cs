@@ -114,9 +114,14 @@ namespace UnityEditor.AddressableAssets.Settings
                     if (g == null)
                         continue;
 
+                    // f4-patch:editor-locator-catalog-keys
+                    var schema = g.GetSchema<GroupSchemas.BundledAssetGroupSchema>();
+                    bool includeAddress = schema == null || schema.IncludeAddressInCatalog;
+                    bool includeGuid = schema == null || schema.IncludeGUIDInCatalog;
+                    bool includeLabels = schema == null || schema.IncludeLabelsInCatalog;
                     foreach (AddressableAssetEntry e in g.entries)
                     {
-                        AddEntriesToTables(m_keyToEntries, e);
+                        AddEntriesToTables(m_keyToEntries, e, includeAddress, includeGuid, includeLabels);
                     }
                 }
             }
@@ -149,12 +154,15 @@ namespace UnityEditor.AddressableAssets.Settings
             entries.Add(e);
         }
 
-        static void AddEntriesToTables(Dictionary<object, HashSet<AddressableAssetEntry>> keyToEntries, AddressableAssetEntry e)
+        // f4-patch:editor-locator-catalog-keys
+        static void AddEntriesToTables(Dictionary<object, HashSet<AddressableAssetEntry>> keyToEntries, AddressableAssetEntry e, bool includeAddress, bool includeGuid, bool includeLabels)
         {
-            AddEntry(e, e.address, keyToEntries);
-            AddEntry(e, e.guid, keyToEntries);
+            if (includeAddress)
+                AddEntry(e, e.address, keyToEntries);
+            if (includeGuid)
+                AddEntry(e, e.guid, keyToEntries);
 
-            if (e.labels != null)
+            if (includeLabels && e.labels != null)
             {
                 foreach (string l in e.labels)
                 {
